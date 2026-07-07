@@ -9,10 +9,13 @@ const createOAuthClient = () => {
     process.env.GOOGLE_REDIRECT_URI
   );
 
-  oauth2Client.setCredentials({
-    refresh_token: process.env.GOOGLE_REFRESH_TOKEN,
-  });
+  if (!global.googleTokens) {
+  throw new Error(
+    "Gmail is not connected. Please connect your Google account first."
+  );
+}
 
+oauth2Client.setCredentials(global.googleTokens);
   return oauth2Client;
 };
 

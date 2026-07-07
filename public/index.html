@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>LinkedIn Job Automation</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(1100px, 92%);
+      margin: auto;
+      padding: 50px 0;
+    }
+
+    .header {
+      margin-bottom: 35px;
+    }
+
+    h1 {
+      font-size: 42px;
+      margin: 0 0 10px;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      font-size: 17px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 15px;
+      margin: 30px 0;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 13px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .gmail-button {
+      background: #dc2626;
+    }
+
+    .status {
+      background: #111827;
+      border: 1px solid #1e293b;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+      color: #cbd5e1;
+    }
+
+    .jobs {
+      display: grid;
+      gap: 18px;
+    }
+
+    .job {
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 22px;
+    }
+
+    .job h2 {
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    .email {
+      color: #60a5fa;
+      margin-bottom: 15px;
+    }
+
+    .subject {
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .body {
+      white-space: pre-wrap;
+      color: #94a3b8;
+      line-height: 1.6;
+      background: #0b1120;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+    }
+
+    .send {
+      background: #16a34a;
+    }
+
+    .sent {
+      color: #4ade80;
+      margin-left: 12px;
+      font-weight: bold;
+    }
+
+    @media (max-width: 600px) {
+      h1 {
+        font-size: 32px;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <header class="header">
+
+      <h1>LinkedIn Job Automation</h1>
+
+      <div class="subtitle">
+        Find recent Java contract opportunities and prepare Gmail applications.
+      </div>
+
+    </header>
+
+    <section class="actions">
+
+      <button
+        class="gmail-button"
+        onclick="connectGmail()"
+      >
+        Connect / Change Gmail
+      </button>
+
+      <button
+        id="searchButton"
+        onclick="searchJobs()"
+      >
+        Search LinkedIn & Prepare Applications
+      </button>
+
+    </section>
+
+    <div id="status" class="status">
+      Ready. Connect Gmail and start a LinkedIn search.
+    </div>
+
+    <section id="jobs" class="jobs"></section>
+
+  </main>
+
+  <script>
+
+    const API = "/api";
+
+    const statusElement =
+      document.getElementById("status");
+
+    const jobsElement =
+      document.getElementById("jobs");
+
+    const searchButton =
+      document.getElementById("searchButton");
+
+
+    /*
+    --------------------------------
+    GOOGLE OAUTH STATUS
+    --------------------------------
+    */
+
+    const params =
+      new URLSearchParams(window.location.search);
+
+    const gmailStatus =
+      params.get("gmail");
+
+
+    if (gmailStatus === "connected") {
+
+      statusElement.textContent =
+        "Gmail connected successfully. Emails will send from the connected Google account.";
+
+      window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname
+      );
+
+    }
+
+
+    if (gmailStatus === "error") {
+
+      statusElement.textContent =
+        "Gmail connection failed. Please try again.";
+
+      window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname
+      );
+
+    }
+
+
+    /*
+    --------------------------------
+    CONNECT GMAIL
+    --------------------------------
+    */
+
+    function connectGmail() {
+
+      window.location.href =
+        `${API}/auth/google`;
+
+    }
+
+
+    /*
+    --------------------------------
+    SEARCH LINKEDIN
+    --------------------------------
+    */
+
+    async function searchJobs() {
+
+      searchButton.disabled = true;
+
+      jobsElement.innerHTML = "";
+
+      statusElement.textContent =
+        "Searching LinkedIn posts and preparing applications...";
+
+
+      try {
+
+        const response = await fetch(
+          `${API}/applications/preview`
+        );
+
+
+        const data = await response.json();
+
+
+        if (!response.ok) {
+
+          throw new Error(
+            data.message || "Search failed"
+          );
+
+        }
+
+
+        statusElement.textContent =
+          `${data.count} application(s) prepared for review. No emails sent.`;
+
+
+        renderApplications(data.data);
+
+      }
+      catch (error) {
+
+        statusElement.textContent =
+          `Error: ${error.message}`;
+
+      }
+      finally {
+
+        searchButton.disabled = false;
+
+      }
+
+    }
+
+
+    /*
+    --------------------------------
+    RENDER APPLICATIONS
+    --------------------------------
+    */
+
+    function renderApplications(applications) {
+
+      if (!applications.length) {
+
+        jobsElement.innerHTML =
+          "<div class='job'>No contactable jobs found in the last 24 hours.</div>";
+
+        return;
+
+      }
+
+
+      applications.forEach((application) => {
+
+        const card =
+          document.createElement("article");
+
+
+        card.className = "job";
+
+
+        const title =
+          document.createElement("h2");
+
+
+        title.textContent =
+          application.title;
+
+
+        const email =
+          document.createElement("div");
+
+
+        email.className = "email";
+
+
+        email.textContent =
+          `Recruiter Email: ${application.email}`;
+
+
+        const subject =
+          document.createElement("div");
+
+
+        subject.className = "subject";
+
+
+        subject.textContent =
+          `Subject: ${application.subject}`;
+
+
+        const body =
+          document.createElement("div");
+
+
+        body.className = "body";
+
+
+        body.textContent =
+          application.body;
+
+
+        const button =
+          document.createElement("button");
+
+
+        button.className = "send";
+
+
+        button.textContent =
+          "Send Application";
+
+
+        const sentStatus =
+          document.createElement("span");
+
+
+        sentStatus.className = "sent";
+
+
+        button.onclick = () =>
+          sendApplication(
+            application,
+            button,
+            sentStatus
+          );
+
+
+        card.append(
+          title,
+          email,
+          subject,
+          body,
+          button,
+          sentStatus
+        );
+
+
+        jobsElement.appendChild(card);
+
+      });
+
+    }
+
+
+    /*
+    --------------------------------
+    SEND APPLICATION
+    --------------------------------
+    */
+
+    async function sendApplication(
+      application,
+      button,
+      sentStatus
+    ) {
+
+      const confirmed = confirm(
+        `Send application to ${application.email}?`
+      );
+
+
+      if (!confirmed) {
+
+        return;
+
+      }
+
+
+      button.disabled = true;
+
+
+      button.textContent =
+        "Sending...";
+
+
+      try {
+
+        const response = await fetch(
+          `${API}/applications/send`,
+          {
+
+            method: "POST",
+
+            headers: {
+
+              "Content-Type":
+                "application/json",
+
+            },
+
+            body: JSON.stringify({
+
+              to: application.email,
+
+              subject:
+                application.subject,
+
+              body:
+                application.body,
+
+            }),
+
+          }
+        );
+
+
+        const data =
+          await response.json();
+
+
+        if (!response.ok) {
+
+          throw new Error(
+            data.message ||
+            "Send failed"
+          );
+
+        }
+
+
+        button.textContent =
+          "Sent";
+
+
+        sentStatus.textContent =
+          "Application sent";
+
+      }
+      catch (error) {
+
+        button.disabled = false;
+
+
+        button.textContent =
+          "Send Application";
+
+
+        sentStatus.textContent =
+          `Error: ${error.message}`;
+
+      }
+
+    }
+
+  </script>
+
+</body>
+</html>

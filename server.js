@@ -14,7 +14,7 @@ const applicationRoutes = require("./src/routes/applicationRoutes");
 
 app.use(cors());
 app.use(express.json());
-
+app.use(express.static("public"));
 app.use("/api/health", healthRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/auth", authRoutes);
